@@ -13,10 +13,10 @@ namespace CsMaze
     public static class Program
     {
     	private static Snake snake;
-    	private static SpriteCollection snakeSprites = new SpriteCollection();
-    	private static SpriteCollection pelletSprites = new SpriteCollection();
-    	private static int numHorizontal = 640 / 32;
-    	private static int numVertical = 480 / 32;
+    	private static readonly SpriteCollection snakeSprites = new SpriteCollection();
+    	private static readonly SpriteCollection pelletSprites = new SpriteCollection();
+    	private const int NumHorizontal = 640 / 32;
+    	private const int NumVertical = 480 / 32;
     	private static SdlDotNet.Graphics.Font font;
     	
         [STAThread]
@@ -27,16 +27,18 @@ namespace CsMaze
 
             snake = new Snake();
             snakeSprites.Add(snake);
-            snakeSprites.EnableKeyboardDownEvent();
+            snakeSprites.EnableTickEvent();
+            snakeSprites.EnableKeyboardEvent();
             
             font = new SdlDotNet.Graphics.Font(@"Resources\CALIBRI.TTF", 36);
             
-            for (var x = 0; x < numHorizontal; x++)
-            	for (var y = 0; y < numVertical; y++)
-            		pelletSprites.Add(new Pellet() { Position = new Point(x * 32, y * 32), Width = 32, Height = 32 });
+            for (var x = 0; x < NumHorizontal; x++)
+            	for (var y = 0; y < NumVertical; y++)
+            		pelletSprites.Add(new Pellet { Position = new Point(x * 32, y * 32), Width = 32, Height = 32 });
             
             AddHandlers();
 
+            Events.TargetFps = 30;
             Events.Run();
         }
 
@@ -52,6 +54,7 @@ namespace CsMaze
 
             Events.Tick += (sender, e) =>
             {
+                Video.WindowCaption = snake.GetDirections();
             	snake.Pellets += pelletSprites.IntersectsWith(snake).ForEach(c => c.Kill()).Count();
             	var textSurface = font.Render(string.Format("Pellets: {0}", snake.Pellets), Color.Red, true);
                 Video.Screen.Fill(Color.CornflowerBlue);

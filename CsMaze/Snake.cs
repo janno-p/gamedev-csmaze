@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using SdlDotNet.Core;
 using SdlDotNet.Graphics.Sprites;
@@ -9,14 +10,15 @@ namespace CsMaze
 {
 	public class Snake : Sprite
 	{
-	    private delegate bool MoveDelegate();
+        private delegate bool MoveDelegate(bool undo = false);
 
 	    private MoveDelegate currentMove;
         private readonly IList<Tuple<MoveDelegate, bool>> moveDelegates = new List<Tuple<MoveDelegate, bool>>();
 
 		public int Pellets { get; set; }
+        public SpriteCollection WallSprites { private get; set; }
 		
-		public Snake() : base(@"Resources\Character.png")
+		public Snake()
 		{
 			Pellets = 0;
 		}
@@ -26,7 +28,11 @@ namespace CsMaze
             base.Update(args);
 
             if (currentMove != null && !currentMove.Invoke())
-                return;
+            {
+                if (WallSprites.IntersectsWith(this).Any())
+                    currentMove.Invoke(true);
+                else return;
+            }
 
             currentMove = null;
 
@@ -91,27 +97,27 @@ namespace CsMaze
                     moveDelegates.RemoveAt(i);
         }
         
-        private bool MoveLeft()
+        private bool MoveLeft(bool undo = false)
         {
-            X -= 4;
+            X += undo ? 4 : -4;
             return X % 32 == 0;
         }
 
-        private bool MoveRight()
+        private bool MoveRight(bool undo = false)
         {
-            X += 4;
+            X += undo ? -4 : 4;
             return X % 32 == 0;
         }
 
-        private bool MoveUp()
+        private bool MoveUp(bool undo = false)
         {
-            Y -= 4;
+            Y += undo ? 4 : -4;
             return Y % 32 == 0;
         }
 
-        private bool MoveDown()
+        private bool MoveDown(bool undo = false)
         {
-            Y += 4;
+            Y += undo ? -4 : 4;
             return Y % 32 == 0;
         }
 	}

@@ -14,10 +14,11 @@ namespace CsMaze
     {
     	private static Snake snake;
     	private static readonly SpriteCollection snakeSprites = new SpriteCollection();
-    	private static readonly SpriteCollection pelletSprites = new SpriteCollection();
-    	private const int NumHorizontal = 640 / 32;
-    	private const int NumVertical = 480 / 32;
+    	private static readonly SpriteCollection coinSprites = new SpriteCollection();
+        private static readonly SpriteCollection wallSprites = new SpriteCollection();
     	private static SdlDotNet.Graphics.Font font;
+    	
+    	private static readonly Game game = new Game();
     	
         [STAThread]
         public static void Main()
@@ -32,9 +33,38 @@ namespace CsMaze
             
             font = new SdlDotNet.Graphics.Font(@"Resources\CALIBRI.TTF", 36);
             
-            for (var x = 0; x < NumHorizontal; x++)
-            	for (var y = 0; y < NumVertical; y++)
-            		pelletSprites.Add(new Pellet { Position = new Point(x * 32, y * 32), Width = 32, Height = 32 });
+            game.LoadImages();
+            snake.Surface = game.Images[BlockType.Character];
+            snake.WallSprites = wallSprites;
+            
+            for (var y = 0; y < game.CurrentLevel.Layout.GetUpperBound(0); y++)
+            	for (var x = 0; x < game.CurrentLevel.Layout.GetUpperBound(1); x++)
+            		switch ((BlockType)game.CurrentLevel.Layout[y, x])
+		            {
+                        case BlockType.Character:
+                            snake.Position = new Point(x * 32, y * 32);
+		                    break;
+
+            			case BlockType.Coin:
+                            coinSprites.Add(new Sprite()
+                            {
+                                Surface = game.Images[BlockType.Coin],
+                                Position = new Point(x * 32, y * 32),
+                                Width = 32,
+                                Height = 32
+                            });
+            				break;
+                            
+                        case BlockType.Wall:
+		                    wallSprites.Add(new Sprite
+		                    {
+		                        Surface = game.Images[BlockType.Wall],
+		                        Position = new Point(x * 32, y * 32),
+		                        Width = 32,
+		                        Height = 32,
+		                    });
+		                    break;
+		            }	
             
             AddHandlers();
 
@@ -55,10 +85,11 @@ namespace CsMaze
             Events.Tick += (sender, e) =>
             {
                 Video.WindowCaption = snake.GetDirections();
-            	snake.Pellets += pelletSprites.IntersectsWith(snake).ForEach(c => c.Kill()).Count();
+            	snake.Pellets += coinSprites.IntersectsWith(snake).ForEach(c => c.Kill()).Count();
             	var textSurface = font.Render(string.Format("Pellets: {0}", snake.Pellets), Color.Red, true);
                 Video.Screen.Fill(Color.CornflowerBlue);
-                pelletSprites.Draw(Video.Screen);
+                coinSprites.Draw(Video.Screen);
+                wallSprites.Draw(Video.Screen);
                 snakeSprites.Draw(Video.Screen);
                 Video.Screen.Blit(textSurface, new Point((640 - textSurface.Width) / 2, 0));
                 Video.Screen.Update();

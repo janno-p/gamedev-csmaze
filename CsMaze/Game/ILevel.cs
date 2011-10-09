@@ -1,10 +1,8 @@
-﻿using SdlDotNet.Graphics.Sprites;
-
-namespace CsMaze
+﻿namespace CsMaze.Game
 {
 	public interface ILevel
 	{
-	    Sprite Character { get; }
+	    Snake Character { get; }
         int Points { get; set; }
 	}
 }

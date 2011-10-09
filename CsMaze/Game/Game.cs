@@ -18,7 +18,7 @@ namespace CsMaze.Game
 		
 		public Game(string title, int width, int height)
 		{
-		    Video.SetVideoMode(width, height);//, false, false, true, true);
+		    Video.SetVideoMode(width, height, false, false, false, true);
             Video.WindowCaption = title;
 
 		    LoadImages();

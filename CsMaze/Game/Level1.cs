@@ -1,5 +1,4 @@
-﻿using System.Drawing;
-using SdlDotNet.Graphics.Sprites;
+﻿using System.Collections.Generic;
 
 namespace CsMaze.Game
 {
@@ -34,50 +33,34 @@ namespace CsMaze.Game
 		
         public Level1(Game game)
         {
-            Character = new Snake { Surface = game.Images[BlockType.Character], WallSprites = WallSprites };
-
-            snakeSprites.Add(Character);
-            snakeSprites.EnableTickEvent();
-            snakeSprites.EnableKeyboardEvent();
+            Character = new Snake(game.Images[BlockType.Character]) { WallObjects = WallObjects };
 
             for (var y = 0; y < layout.GetUpperBound(0); y++)
                 for (var x = 0; x < layout.GetUpperBound(1); x++)
                     switch ((BlockType)layout[y, x])
                     {
                         case BlockType.Character:
-                            Character.Position = new Point(x * 32, y * 32);
+                            Character.X = x * 32;
+                            Character.Y = y * 32;
                             break;
 
                         case BlockType.Coin:
-                            CoinSprites.Add(new Sprite
-                            {
-                                Surface = game.Images[BlockType.Coin],
-                                Position = new Point(x * 32, y * 32),
-                                Width = 32,
-                                Height = 32
-                            });
+                            coinObjects.Add(new GameObject(game.Images[BlockType.Coin]) { X = x * 32, Y = y * 32, Width = 32, Height = 32 });
                             break;
 
                         case BlockType.Wall:
-                            WallSprites.Add(new Sprite
-                            {
-                                Surface = game.Images[BlockType.Wall],
-                                Position = new Point(x * 32, y * 32),
-                                Width = 32,
-                                Height = 32,
-                            });
+                            wallObjects.Add(new GameObject(game.Images[BlockType.Wall]) { X = x * 32, Y = y * 32, Width = 32, Height = 32 });
                             break;
                     }
         }
 
-        public Sprite Character { get; private set; }
+        public Snake Character { get; private set; }
 
-        public SpriteCollection CoinSprites { get { return coinSprites; } }
-        public SpriteCollection WallSprites { get { return wallSprites; } }
+        public IList<GameObject> CoinObjects { get { return coinObjects; } }
+        public IList<GameObject> WallObjects { get { return wallObjects; } }
 
-        private readonly SpriteCollection snakeSprites = new SpriteCollection();
-        private readonly SpriteCollection coinSprites = new SpriteCollection();
-        private readonly SpriteCollection wallSprites = new SpriteCollection();
+        private readonly IList<GameObject> coinObjects = new List<GameObject>();
+        private readonly IList<GameObject> wallObjects = new List<GameObject>();
 
         public int Points { get; set; }
 	}

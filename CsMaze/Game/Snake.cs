@@ -1,36 +1,41 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
+using System.Windows.Forms;
 using SdlDotNet.Core;
-using SdlDotNet.Graphics.Sprites;
+using SdlDotNet.Graphics;
 using SdlDotNet.Input;
 
-namespace CsMaze
+namespace CsMaze.Game
 {
-	public class Snake : Sprite
+	public class Snake : GameObject
 	{
-        private delegate bool MoveDelegate(bool undo = false);
+        private delegate Point MoveDelegate();
 
 	    private MoveDelegate currentMove;
         private readonly IList<Tuple<MoveDelegate, bool>> moveDelegates = new List<Tuple<MoveDelegate, bool>>();
 
-		public int Pellets { get; set; }
-        public SpriteCollection WallSprites { private get; set; }
-		
-		public Snake()
-		{
-			Pellets = 0;
-		}
+        public IList<GameObject> WallObjects { private get; set; }
 
-        public override void Update(TickEventArgs args)
+        public Snake(Surface surface) : base(surface)
         {
-            base.Update(args);
+            Events.Tick += OnTick;
+            Events.KeyboardDown += OnKeyboardDown;
+            Events.KeyboardUp += OnKeyboardUp;
+        }
 
-            if (currentMove != null && !currentMove.Invoke())
+        private void OnTick(object sender, TickEventArgs args)
+        {
+            var currentPosition = new Point(X, Y);
+            var nextPosition = currentMove != null ? currentMove() : currentPosition;
+
+            if (currentPosition != nextPosition && !WallObjects.Any(x => x.Rect.IntersectsWith(nextPosition)))
             {
-                if (WallSprites.IntersectsWith(this).Any())
-                    currentMove.Invoke(true);
-                else return;
+                X = nextPosition.X;
+                Y = nextPosition.Y;
+                if (!IsGridAligned())
+                    return;
             }
 
             currentMove = null;
@@ -44,40 +49,41 @@ namespace CsMaze
             currentMove = moveDelegates[0].Item1;
         }
 
-        public override void Update(KeyboardEventArgs args)
+        private void OnKeyboardDown(object sender, KeyboardEventArgs args)
         {
-            base.Update(args);
+            var moveDelegate = SelectMoveDelegate(args.Key);
+            if (moveDelegate != null)
+                moveDelegates.Insert(0, new Tuple<MoveDelegate, bool>(moveDelegate, true));
+        }
 
-            MoveDelegate moveDelegate = null;
-            switch (args.Key)
+        private void OnKeyboardUp(object sender, KeyboardEventArgs args)
+        {
+            var moveDelegate = SelectMoveDelegate(args.Key);
+            if (moveDelegate == null || moveDelegates.Count < 1)
+                return;
+
+            if (moveDelegates[0].Item1 == moveDelegate)
+            {
+                moveDelegates.RemoveAt(0);
+                moveDelegates.Insert(0, new Tuple<MoveDelegate, bool>(moveDelegate, false));
+            }
+            else RemoveAll(moveDelegate);
+        }
+
+        private MoveDelegate SelectMoveDelegate(Key key)
+        {
+            switch (key)
             {
                 case Key.LeftArrow:
-                    moveDelegate = MoveLeft;
-                    break;
+                    return MoveLeft;
                 case Key.RightArrow:
-                    moveDelegate = MoveRight;
-                    break;
+                    return MoveRight;
                 case Key.UpArrow:
-                    moveDelegate = MoveUp;
-                    break;
+                    return MoveUp;
                 case Key.DownArrow:
-                    moveDelegate = MoveDown;
-                    break;
-            }
-
-            if (moveDelegate == null)
-                return;
-            
-            if (args.Down)
-                moveDelegates.Insert(0, new Tuple<MoveDelegate, bool>(moveDelegate, true));
-            else if (moveDelegates.Count > 0)
-            {
-                if (moveDelegates[0].Item1 == moveDelegate)
-                {
-                    moveDelegates.RemoveAt(0);
-                    moveDelegates.Insert(0, new Tuple<MoveDelegate, bool>(moveDelegate, false));
-                }
-                else RemoveAll(moveDelegate);
+                    return MoveDown;
+                default:
+                    return null;
             }
         }
 
@@ -88,28 +94,37 @@ namespace CsMaze
                     moveDelegates.RemoveAt(i);
         }
         
-        private bool MoveLeft(bool undo = false)
+        private Point MoveLeft()
         {
-            X += undo ? 4 : -4;
-            return X % 32 == 0;
+            return new Point(X - 4, Y);
         }
 
-        private bool MoveRight(bool undo = false)
+        private Point MoveRight()
         {
-            X += undo ? -4 : 4;
-            return X % 32 == 0;
+            return new Point(X + 4, Y);
         }
 
-        private bool MoveUp(bool undo = false)
+        private Point MoveUp()
         {
-            Y += undo ? 4 : -4;
-            return Y % 32 == 0;
+            return new Point(X, Y - 4);
         }
 
-        private bool MoveDown(bool undo = false)
+        private Point MoveDown()
         {
-            Y += undo ? -4 : 4;
-            return Y % 32 == 0;
+            return new Point(X, Y + 4);
+        }
+
+        private bool IsGridAligned()
+        {
+            return (X % 32) == 0 && (Y % 32) == 0;
         }
 	}
+
+    public static class RectangleExtensions
+    {
+        public static bool IntersectsWith(this Rectangle rectangle, Point p)
+        {
+            return rectangle.IntersectsWith(new Rectangle(p, new Size(32, 32)));
+        }
+    }
 }

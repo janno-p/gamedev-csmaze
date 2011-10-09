@@ -1,0 +1,11 @@
+﻿Open tickets
+============
+* Game story and concept
+* Implement camera movement
+
+Known Bugs
+==========
+
+
+Closed Issues
+=============

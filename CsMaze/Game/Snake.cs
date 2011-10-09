@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using SdlDotNet.Core;
 using SdlDotNet.Graphics.Sprites;
 using SdlDotNet.Input;
@@ -80,14 +79,6 @@ namespace CsMaze
                 }
                 else RemoveAll(moveDelegate);
             }
-        }
-
-        public string GetDirections()
-        {
-            var sb = new StringBuilder();
-            foreach (var direction in moveDelegates)
-                sb.AppendFormat("{0}{1}", sb.Length == 0 ? "" : ",", direction);
-            return sb.ToString();
         }
 
         private void RemoveAll(MoveDelegate moveDelegate)
